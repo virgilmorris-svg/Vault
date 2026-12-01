@@ -169,36 +169,6 @@ export function VaultProvider({ children }: { children: React.ReactNode }) {
     setState((s) => ({ ...s, authed: true, user: tokens.user, unlocked: false }));
   };
 
-  const loginWithSessionId = async (session_id: string) => {
-    const tokens = await api<any>("/api/auth/google/session", {
-      method: "POST", body: JSON.stringify({ session_id }),
-    }, false);
-    await secure.set(K.ACCESS, tokens.access_token);
-    await secure.set(K.REFRESH, tokens.refresh_token);
-    await secure.set(K.USER, JSON.stringify(tokens.user));
-    if (tokens.user?.kdf_salt) {
-      await secure.set(K.KDF_SALT, tokens.user.kdf_salt);
-    } else {
-      await secure.del(K.KDF_SALT);
-    }
-    setState((s) => ({ ...s, authed: true, user: tokens.user, unlocked: false }));
-    return tokens.user;
-  };
-
-  const setupMasterForGoogleUser = async (master: string) => {
-    const salt = randomSaltB64();
-    const keys = await deriveKeys(master, salt);
-    await api<any>("/api/user/kdf-salt", { method: "PUT", body: JSON.stringify({ kdf_salt: salt }) });
-    await secure.set(K.KDF_SALT, salt);
-    const verifier = verifierHash(keys);
-    const vault: Vault = { entries: [], verifier };
-    const blob = encrypt(JSON.stringify(vault), keys);
-    await vaultApi.put(blob, 1);
-    await secure.set(K.VAULT_LOCAL, blob);
-    await secure.set(K.VAULT_VERSION, "1");
-    setState((s) => ({ ...s, unlocked: true, vault, keys, version: 1 }));
-  };
-
   const unlockWithMaster = async (master: string) => {
     const salt = await secure.get(K.KDF_SALT);
     if (!salt) throw new Error("Missing salt — please sign in again");
@@ -381,7 +351,7 @@ export function VaultProvider({ children }: { children: React.ReactNode }) {
       setAutolock, setBiometricEnabled,
       exportEncrypted, importEncrypted,
       // @ts-ignore
-      unlockWithBiometricKeys, loginWithSessionId, setupMasterForGoogleUser,
+      unlockWithBiometricKeys,
     }),
     [state],
   );

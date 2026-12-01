@@ -7,7 +7,7 @@ const translations = {
   fr: {
     signIn: "Se connecter", createAccount: "Créer un compte", email: "E-mail",
     accountPassword: "Mot de passe du compte", masterPassword: "Mot de passe maître",
-    confirmMaster: "Confirmer le mot de passe maître", signInWithGoogle: "Continuer avec Google",
+    confirmMaster: "Confirmer le mot de passe maître",
     createVault: "Créer un coffre sécurisé", vaultLocked: "Coffre verrouillé", unlock: "Déverrouiller",
     unlockBiometric: "Déverrouiller avec la biométrie", signOut: "Se déconnecter",
     differentAccount: "Utiliser un autre compte ou en créer un nouveau", language: "Langue",
@@ -36,7 +36,7 @@ const translations = {
   },
   en: {
     signIn: "Sign in", createAccount: "Create account", email: "Email", accountPassword: "Account password",
-    masterPassword: "Master password", confirmMaster: "Confirm master password", signInWithGoogle: "Continue with Google",
+    masterPassword: "Master password", confirmMaster: "Confirm master password",
     createVault: "Create secure vault", vaultLocked: "Vault locked", unlock: "Unlock", unlockBiometric: "Unlock with biometrics",
     signOut: "Sign out", differentAccount: "Use a different account or create a new one", language: "Language",
     french: "French", english: "English", spanish: "Spanish", security: "Security", settings: "Settings", vault: "Vault",
@@ -63,7 +63,7 @@ const translations = {
   },
   es: {
     signIn: "Iniciar sesión", createAccount: "Crear cuenta", email: "Correo electrónico", accountPassword: "Contraseña de la cuenta",
-    masterPassword: "Contraseña maestra", confirmMaster: "Confirmar contraseña maestra", signInWithGoogle: "Continuar con Google",
+    masterPassword: "Contraseña maestra", confirmMaster: "Confirmar contraseña maestra",
     createVault: "Crear bóveda segura", vaultLocked: "Bóveda bloqueada", unlock: "Desbloquear", unlockBiometric: "Desbloquear con biometría",
     signOut: "Cerrar sesión", differentAccount: "Usar otra cuenta o crear una nueva", language: "Idioma", french: "Francés",
     english: "Inglés", spanish: "Español", security: "Seguridad", settings: "Ajustes", vault: "Bóveda", generator: "Generador",

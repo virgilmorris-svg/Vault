@@ -1,10 +1,8 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState } from "react";
 import {
   View, Text, TextInput, Pressable, StyleSheet, KeyboardAvoidingView, Platform,
   ScrollView, ActivityIndicator,
 } from "react-native";
-import * as WebBrowser from "expo-web-browser";
-import * as Google from "expo-auth-session/providers/google";
 import { LinearGradient } from "expo-linear-gradient";
 import { Image } from "expo-image";
 import { Feather } from "@expo/vector-icons";
@@ -14,11 +12,7 @@ import { theme } from "@/src/lib/theme";
 import { scorePassword } from "@/src/lib/passwords";
 import { useLanguage, type Language } from "@/src/lib/i18n";
 
-WebBrowser.maybeCompleteAuthSession();
-
 type Mode = "signin" | "signup";
-
-const GOOGLE_ANDROID_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || "";
 
 export default function AuthScreen() {
   const router = useRouter();
@@ -33,61 +27,6 @@ export default function AuthScreen() {
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const processedGoogleToken = useRef<Set<string>>(new Set());
-
-  // On Android, Expo AuthSession uses the installed-app authorization-code flow with PKCE,
-  // then exchanges the code directly with Google and returns an ID token.
-  const [googleRequest, googleResponse, promptGoogle] = Google.useIdTokenAuthRequest({
-    androidClientId: GOOGLE_ANDROID_CLIENT_ID || "google-client-id-not-configured.apps.googleusercontent.com",
-    selectAccount: true,
-  });
-
-  useEffect(() => {
-    const completeGoogleSignIn = async () => {
-      if (!googleResponse) return;
-      if (googleResponse.type === "error") {
-        setErr(googleResponse.error?.message || "Google sign-in failed");
-        return;
-      }
-      if (googleResponse.type !== "success") return;
-
-      const idToken = googleResponse.params?.id_token || googleResponse.authentication?.idToken;
-      if (!idToken || processedGoogleToken.current.has(idToken)) return;
-      processedGoogleToken.current.add(idToken);
-
-      setLoading(true);
-      setErr(null);
-      try {
-        // The state layer keeps this legacy method name for compatibility, but the value
-        // sent to the VPS is now a Google ID token, not an Emergent session ID.
-        const user = await (vault as any).loginWithSessionId(idToken);
-        if (user?.kdf_salt) {
-          router.replace("/lock");
-        } else {
-          router.replace("/google-setup");
-        }
-      } catch (e: any) {
-        setErr(e.message || "Google sign-in failed");
-      } finally {
-        setLoading(false);
-      }
-    };
-    completeGoogleSignIn();
-  }, [googleResponse]);
-
-  const googleSignIn = async () => {
-    setErr(null);
-    if (!GOOGLE_ANDROID_CLIENT_ID) {
-      setErr("Google Sign-In is not configured yet.");
-      return;
-    }
-    try {
-      await promptGoogle();
-    } catch (e: any) {
-      setErr(e.message || "Google sign-in failed");
-    }
-  };
-
   const strength = scorePassword(master);
 
   const submit = async () => {
@@ -247,24 +186,6 @@ export default function AuthScreen() {
             )}
           </Pressable>
 
-          <View style={styles.divider}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>OR</Text>
-            <View style={styles.dividerLine} />
-          </View>
-
-          <Pressable
-            testID="auth-google"
-            onPress={googleSignIn}
-            disabled={loading || !googleRequest}
-            style={({ pressed }) => [
-              styles.googleBtn,
-              (pressed || loading || !googleRequest) && { opacity: 0.6 },
-            ]}
-          >
-            <Feather name="chrome" size={18} color={theme.color.onSurface} />
-            <Text style={styles.googleText}>{t("signInWithGoogle")}</Text>
-          </Pressable>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -319,14 +240,4 @@ const styles = StyleSheet.create({
     borderRadius: 12, paddingVertical: 14, alignItems: "center",
   },
   ctaText: { color: theme.color.onBrand, fontSize: 16, fontWeight: "700" },
-  divider: { flexDirection: "row", alignItems: "center", marginTop: 24, gap: 12 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: theme.color.border },
-  dividerText: { color: theme.color.onSurfaceTertiary, fontSize: 11, fontWeight: "600" },
-  googleBtn: {
-    marginTop: 16, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10,
-    paddingVertical: 14, borderRadius: 12,
-    backgroundColor: theme.color.surfaceSecondary,
-    borderWidth: 1, borderColor: theme.color.border,
-  },
-  googleText: { color: theme.color.onSurface, fontSize: 15, fontWeight: "600" },
 });
