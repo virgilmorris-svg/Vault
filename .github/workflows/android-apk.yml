@@ -27,7 +27,7 @@ jobs:
 
       - name: Install frontend dependencies
         working-directory: frontend
-        run: yarn install --no-lockfile --ignore-scripts --non-interactive
+        run: yarn install --ignore-scripts --non-interactive
 
       - name: Set up Expo and EAS
         uses: expo/expo-github-action@v8
