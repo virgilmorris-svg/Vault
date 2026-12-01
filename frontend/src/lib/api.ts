@@ -4,17 +4,52 @@ import { secure, K } from "./storage";
 const BASE = process.env.EXPO_PUBLIC_BACKEND_URL || "";
 const REQUEST_TIMEOUT_MS = 15000;
 
+async function readResponse<T>(res: Response): Promise<T> {
+  if (!res.ok) {
+    let msg = res.statusText;
+    try {
+      const j = await res.json();
+      msg = j.detail || j.message || msg;
+    } catch {}
+    throw new Error(msg || `HTTP ${res.status}`);
+  }
+  const ct = res.headers.get("content-type") || "";
+  if (ct.includes("application/json")) return (await res.json()) as T;
+  return (await res.text()) as any;
+}
+
+async function request<T>(url: string, init: RequestInit): Promise<{ response: Response; data: T }> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(url, { ...init, signal: controller.signal });
+    // Read the complete response body BEFORE clearing the timeout.
+    const data = await readResponse<T>(response);
+    return { response, data };
+  } catch (error: any) {
+    if (error?.name === "AbortError") {
+      throw new Error("The server took too long to respond. Check your connection and try again.");
+    }
+    if (error instanceof Error && (
+      error.message.startsWith("HTTP ") ||
+      error.message === "Invalid email or password" ||
+      error.message === "An account with this email already exists"
+    )) throw error;
+    throw new Error("Unable to reach the server or read its response. Check your connection and try again.");
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function refreshTokens(): Promise<boolean> {
   const rt = await secure.get(K.REFRESH);
   if (!rt) return false;
   try {
-    const r = await fetch(`${BASE}/api/auth/refresh`, {
+    const { data: j } = await request<any>(`${BASE}/api/auth/refresh`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ refresh_token: rt }),
     });
-    if (!r.ok) return false;
-    const j = await r.json();
     await secure.set(K.ACCESS, j.access_token);
     await secure.set(K.REFRESH, j.refresh_token);
     return true;
@@ -38,34 +73,18 @@ export async function api<T = any>(
     if (tok) headers["Authorization"] = `Bearer ${tok}`;
   }
   const url = `${BASE}${path}`;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  let res: Response;
+  let data: T;
   try {
-    res = await fetch(url, { ...init, headers, signal: controller.signal });
+    const result = await request<T>(url, { ...init, headers });
+    data = result.data;
   } catch (error: any) {
-    if (error?.name === "AbortError") {
-      throw new Error("The server took too long to respond. Check your connection and try again.");
+    if (error?.message?.startsWith("HTTP 401") && auth && !retried) {
+      const ok = await refreshTokens();
+      if (ok) return api<T>(path, init, auth, true);
     }
-    throw new Error("Unable to reach the server. Check your connection and try again.");
-  } finally {
-    clearTimeout(timeout);
+    throw error;
   }
-  if (res.status === 401 && auth && !retried) {
-    const ok = await refreshTokens();
-    if (ok) return api<T>(path, init, auth, true);
-  }
-  if (!res.ok) {
-    let msg = res.statusText;
-    try {
-      const j = await res.json();
-      msg = j.detail || j.message || msg;
-    } catch {}
-    throw new Error(msg || `HTTP ${res.status}`);
-  }
-  const ct = res.headers.get("content-type") || "";
-  if (ct.includes("application/json")) return (await res.json()) as T;
-  return (await res.text()) as any;
+  return data;
 }
 
 export const authApi = {
