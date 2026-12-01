@@ -4,7 +4,7 @@
   },
   "build": {
     "production": {
-      "node": "20.19.4",
+      "node": "22.16.0",
       "autoIncrement": true,
       "distribution": "store",
       "env": {
@@ -17,7 +17,7 @@
       }
     },
     "preview": {
-      "node": "20.19.4",
+      "node": "22.16.0",
       "distribution": "internal",
       "env": {
         "EXPO_PUBLIC_BACKEND_URL": "https://vault54500.duckdns.org"
