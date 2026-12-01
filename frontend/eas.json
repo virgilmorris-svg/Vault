@@ -8,7 +8,7 @@
       "autoIncrement": true,
       "distribution": "store",
       "env": {
-        "EXPO_PUBLIC_BACKEND_URL": "https://vault54500.duckdns.org",
+        "EXPO_PUBLIC_BACKEND_URL": "https://vault54500.duckdns.org"
 
       },
       "android": {
@@ -20,7 +20,7 @@
       "node": "20.19.4",
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_BACKEND_URL": "https://vault54500.duckdns.org",
+        "EXPO_PUBLIC_BACKEND_URL": "https://vault54500.duckdns.org"
 
       },
       "android": {
